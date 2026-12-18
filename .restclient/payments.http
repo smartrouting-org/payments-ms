@@ -1,0 +1,51 @@
+@baseUrl = http://localhost:3000/api
+@id = {{createRecord.response.body.$.id}}
+
+### Obtener token CSRF y cookie. Ejecutar antes de crear, actualizar o eliminar.
+# @name primaryCsrf
+GET {{baseUrl}}/csrf-token
+Accept: application/json
+
+### Crear (201). Ejecutar antes de las peticiones que usan id.
+# @name createRecord
+POST {{baseUrl}}/payments
+X-CSRF-Token: {{primaryCsrf.response.body.$.csrfToken}}
+Content-Type: application/json
+
+{
+  "amountMinor": "15000",
+  "currency": "COP"
+}
+
+### Listar desde la primaria (200)
+GET {{baseUrl}}/payments?limit=20&offset=0&consistency=primary
+Accept: application/json
+
+### Consultar (200)
+GET {{baseUrl}}/payments/{{id}}?consistency=primary
+Accept: application/json
+
+### Actualizar (200)
+PATCH {{baseUrl}}/payments/{{id}}
+X-CSRF-Token: {{primaryCsrf.response.body.$.csrfToken}}
+Content-Type: application/json
+
+{
+  "status": "COMPLETED"
+}
+
+### Verificar actualización (200)
+GET {{baseUrl}}/payments/{{id}}?consistency=primary
+Accept: application/json
+
+### Lectura eventual
+GET {{baseUrl}}/payments?limit=20&offset=0&consistency=eventual
+Accept: application/json
+
+### Eliminar (204)
+DELETE {{baseUrl}}/payments/{{id}}
+X-CSRF-Token: {{primaryCsrf.response.body.$.csrfToken}}
+
+### Verificar eliminación (404)
+GET {{baseUrl}}/payments/{{id}}?consistency=primary
+Accept: application/json
